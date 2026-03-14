@@ -10,9 +10,7 @@ import {
 import { AppService } from "./app.service"
 import { Server, Socket } from "socket.io"
 import { UsePipes, ValidationPipe } from "@nestjs/common"
-import { ChatJoinMessageData, ChatMessageData } from "./dto/app.dto"
-
-
+import { ChatMessageData } from "./dto/app.dto"
 
 @UsePipes(new ValidationPipe())
 @WebSocketGateway({ cors: { origin: "*" } })
@@ -36,7 +34,7 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @SubscribeMessage("joinRoom")
   async handleJoinRoom(
-    @MessageBody() data: ChatJoinMessageData,
+    @MessageBody() data: ChatMessageData,
     @ConnectedSocket() client: Socket,
   ) {
     console.log(data)
@@ -44,15 +42,21 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     console.log(`${data.username} joined room: ${data.room}`)
 
-    client.to(data.room).emit("userJoined", `${data.username} joined the room`)
+    this.server.to(data.room).emit("message", {
+      ...data,
+      time: new Date().toLocaleTimeString(),
+      id: Date.now().toString(),
+    })
   }
 
   @SubscribeMessage("chatMessage")
   handleSendMessage(@MessageBody() data: ChatMessageData) {
     console.log(data)
 
-    this.server
-      .to(data.room)
-      .emit("message", { ...data, time: new Date().toLocaleTimeString() })
+    this.server.to(data.room).emit("message", {
+      ...data,
+      time: new Date().toLocaleTimeString(),
+      id: Date.now().toString(),
+    })
   }
 }
